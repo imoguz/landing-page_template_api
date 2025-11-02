@@ -1,0 +1,30 @@
+services:
+  express:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: express
+    restart: unless-stopped
+    env_file:
+      - .env
+
+    # Connect express to its internal nets + the Traefik "web" net
+    networks:
+      - appnet
+      - dbnet
+      - web
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.express.rule=Host(`api.alteride.net`)"
+      - "traefik.http.routers.express.entrypoints=websecure"
+      - "traefik.http.routers.express.tls=true"
+      - "traefik.http.services.express.loadbalancer.server.port=8000"
+      # ^ This must match the INTERNAL port your app listens on inside the container
+
+# Declare networks at the root (mark external ones)
+networks:
+  appnet: {} # or { external: true } if created elsewhere
+  dbnet: {} # or { external: true } if created elsewhere
+  web:
+    external: true
